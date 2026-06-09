@@ -288,3 +288,86 @@ Trade-offs:
 - WebSocket provides real-time updates but is more complex to manage.
 
 Using a combination of indexing, caching, pagination and WebSocket can significantly improve the performance of the notification system.
+
+# Stage 5
+
+## Issues in Current Implementation
+
+The current implementation processes notifications one by one. If email delivery fails in the middle, some students receive notifications while others do not.
+
+The process is also slow because email sending, database insertion, and app notifications are executed sequentially.
+
+## Improved Design
+
+Notifications should be processed using a queue and background workers.
+
+## Revised Pseudocode
+
+```text
+function notify_all(student_ids, message):
+
+    create_notification_job(student_ids, message)
+
+worker():
+
+    while jobs_available:
+
+        job = get_next_job()
+
+        for student_id in job.student_ids:
+
+            save_to_db(student_id, message)
+
+            send_email(student_id, message)
+
+            push_to_app(student_id, message)
+```
+
+## Failure Handling
+
+Failed email deliveries should be retried automatically.
+
+Failed operations should be logged for monitoring and debugging.
+
+## Database Save and Email Processing
+
+Notification data should be stored in the database first.
+
+Email delivery should be handled separately by background workers.
+
+This prevents data loss when the email service is unavailable.
+
+## Benefits
+
+- Faster processing
+- Better reliability
+- Easy retry mechanism
+- Improved scalability
+- Reduced server load
+
+-  ## Stage 6
+
+### Priority Inbox - Approach
+
+Top N unread notifications ko priority ke basis pe dikhana hai.
+
+**Priority Formula:**
+- Score = Type Weight × 1000 + Recency Score
+- Recency Score = max(0, 999 - age_in_seconds)
+
+**Type Weights:**
+| Type | Weight |
+|------|--------|
+| Placement | 3 |
+| Result | 2 |
+| Event | 1 |
+
+**Example:**
+- Placement (2 sec ago) → Score: 3997 ✅ Top
+- Result (5 sec ago) → Score: 2994
+- Event (1 sec ago) → Score: 1998
+
+**Maintaining Top 10 Efficiently:**
+Jab nayi notification aati hai, use priority queue (min-heap) me insert karo size 10 ke saath. Agar nayi notification ka score heap ke minimum se bada ho, minimum ko remove karke nayi insert karo. This gives O(log N) insertion instead of re-sorting entire list.
+
+**Code File:** `stage6_priority_inbox.js`
