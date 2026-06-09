@@ -143,3 +143,95 @@ Whenever a new notification is created, the server immediately pushes the notifi
 - No login or registration APIs are required.
 - All timestamps are stored in UTC format.
 - Notifications are user specific.
+- # Stage 2
+
+## Database Choice
+
+I would use PostgreSQL for storing notifications because it is reliable, easy to manage, and works well with structured data.
+
+## Database Schema
+
+Table Name: notifications
+
+| Column | Type |
+|----------|----------|
+| id | UUID |
+| user_id | VARCHAR(255) |
+| title | VARCHAR(255) |
+| message | TEXT |
+| type | VARCHAR(50) |
+| is_read | BOOLEAN |
+| created_at | TIMESTAMP |
+
+## Create Table Query
+
+```sql
+CREATE TABLE notifications (
+  id UUID PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  type VARCHAR(50) NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+## Queries
+
+### Create Notification
+
+```sql
+INSERT INTO notifications(id,user_id,title,message,type)
+VALUES(uuid_generate_v4(),'123','Interview Scheduled',
+'Your interview is tomorrow','INFO');
+```
+
+### Get All Notifications
+
+```sql
+SELECT * FROM notifications
+WHERE user_id='123';
+```
+
+### Get Notification By ID
+
+```sql
+SELECT * FROM notifications
+WHERE id='notification-id';
+```
+
+### Mark Notification as Read
+
+```sql
+UPDATE notifications
+SET is_read=TRUE
+WHERE id='notification-id';
+```
+
+### Delete Notification
+
+```sql
+DELETE FROM notifications
+WHERE id='notification-id';
+```
+
+## Problems When Data Increases
+
+- Queries can become slower.
+- Database storage will increase.
+- Fetching notifications may take more time.
+
+## Solutions
+
+- Use indexing on user_id.
+- Use pagination while fetching notifications.
+- Archive old notifications.
+- Scale the database when required.
+
+## Index Query
+
+```sql
+CREATE INDEX idx_user_id
+ON notifications(user_id);
+```
