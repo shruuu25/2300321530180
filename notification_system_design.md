@@ -235,3 +235,56 @@ WHERE id='notification-id';
 CREATE INDEX idx_user_id
 ON notifications(user_id);
 ```
+# Stage 3
+
+## Query Analysis
+
+```sql
+SELECT * FROM notifications
+WHERE studentID = 1042
+AND isRead = false
+ORDER BY createdAt ASC;
+```
+
+The query is correct because it fetches unread notifications of a student.
+
+The query may become slow when the number of notifications increases because the database has to check many rows before finding matching records.
+
+A better approach is to create an index on studentID, isRead and createdAt.
+
+```sql
+CREATE INDEX idx_notification_search
+ON notifications(studentID, isRead, createdAt);
+```
+
+Without an index, the database may perform a full table scan.
+
+Adding indexes on every column is not a good idea because it increases storage and slows down insert and update operations.
+
+To find students who received placement notifications in the last 7 days:
+
+```sql
+SELECT DISTINCT studentID
+FROM notifications
+WHERE notificationType = 'Placement'
+AND createdAt >= CURRENT_DATE - INTERVAL '7 days';
+```
+# Stage 4
+
+When notifications are fetched on every page load, the database receives many repeated requests. This can reduce performance and increase response time.
+
+To improve performance:
+
+1. Use caching for frequently accessed notifications.
+2. Use pagination instead of loading all notifications.
+3. Fetch only unread or recent notifications.
+4. Add proper indexes on commonly used columns.
+5. Use WebSocket for real-time updates instead of repeated API calls.
+
+Trade-offs:
+
+- Caching improves speed but requires extra memory.
+- Pagination reduces database load but users need multiple requests to see all records.
+- WebSocket provides real-time updates but is more complex to manage.
+
+Using a combination of indexing, caching, pagination and WebSocket can significantly improve the performance of the notification system.
